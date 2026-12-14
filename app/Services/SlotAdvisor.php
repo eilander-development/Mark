@@ -11,6 +11,7 @@ class SlotAdvisor
     public function __construct(
         private readonly Periodization $periodization,
         private readonly Catalog $catalog,
+        private readonly ExerciseHistory $history,
     ) {}
 
     /** @return array<string, mixed> */
@@ -25,8 +26,37 @@ class SlotAdvisor
 
         $range = app(TrainingPrescription::class)->rangeForSlot($slot, (int) ($this->catalog->slot($slot->slot_key)['targetReps'] ?? 8));
         $range = ['minReps' => (int) ($plan['minReps'] ?? $range['minReps']), 'maxReps' => (int) ($plan['maxReps'] ?? $range['maxReps'])];
+        if ($plan === null || (! $this->periodization->isDeloadWeek($week) && (int) ($plan['reps'] ?? 0) === $range['minReps'])) {
+            [$weight, $reps] = $this->continueFromLastRegistration($slot, $week, $weight, $reps, $range, $isBw);
+        }
 
         return $this->periodization->progress($slot->sets, $weight, $reps, $slot->requiredSetCount($week), $isBw) + $range + ['personalProgram' => (bool) $slot->prescription];
+    }
+
+    /**
+     * @param  array{minReps: int, maxReps: int}  $range
+     * @return array{0: float, 1: int}
+     */
+    private function continueFromLastRegistration(WorkoutSlot $slot, int $week, float $weight, int $reps, array $range, bool $isBodyweight): array
+    {
+        $slot->loadMissing('session.cycle');
+        $previous = $this->history->previous($slot->selected_name, (int) $slot->session->cycle->number, $week);
+        if ($previous === null || (int) $previous['targetReps'] < $range['minReps'] || (int) $previous['targetReps'] > $range['maxReps']) {
+            return [$weight, $reps];
+        }
+        $loggedReps = max($range['minReps'], min($range['maxReps'], (int) collect($previous['sets'])->min('reps')));
+        if ($isBodyweight) {
+            return [$weight, max($reps, $loggedReps)];
+        }
+        $loggedWeight = (float) collect($previous['sets'])->min('weight');
+        if ($loggedWeight <= 0 || ($weight > 0 && $loggedWeight + 0.05 < $weight)) {
+            return [$weight, $reps];
+        }
+        if ($loggedWeight > $weight) {
+            $weight = $loggedWeight;
+        }
+
+        return [$weight, max($reps, $loggedReps)];
     }
 
     /** @return array<string, mixed> */

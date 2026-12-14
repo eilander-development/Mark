@@ -80,6 +80,9 @@ class NextCycleAdvisor
                 $last = $history[mb_strtolower(trim($name))] ?? null;
                 $start = $this->history->startAdvice($last, $item);
                 $item['weight'] = ($item['weightEdited'] ?? false) ? $item['weight'] : $start['weight'];
+                if ($start['source'] === 'eigen_historie' && ($start['reps'] ?? 0) > 0 && ! ($item['weightEdited'] ?? false)) {
+                    $item['targetReps'] = max((int) $item['minReps'], min((int) $item['maxReps'], (int) $start['reps']));
+                }
                 $item['weightSource'] = ($item['weightEdited'] ?? false) ? 'eigen_invoer' : $start['source'];
                 $item['weightReason'] = ($item['weightEdited'] ?? false) ? 'Jouw eigen startgewicht.' : $start['reason'];
                 $item['lastPerformed'] = $last;

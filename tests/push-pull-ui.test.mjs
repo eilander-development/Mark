@@ -437,8 +437,63 @@ test('setup actions remain outside scrolling fields and return preserves start w
   assert.equal(h.elements.get('startCycleModal').classList.contains('hidden'), false);
 });
 
+test('week one compares with the last registration from the previous period', () => {
+  const h = harness(); prepare(h);
+  h.run(`appState.currentCycle = 3; appState.currentWeek = 1; appState.weeks[1] = { mon: { slot_b3: { selectedName: 'Dumbbell Chest Flyes', sets: [{weight:12,reps:10,completed:true},{weight:12,reps:10,completed:true},{weight:12,reps:10,completed:true}] } } };
+    appState.cyclesHistory = [{ number: 2, snapshot: { weeksSnapshot: { 6: { mon: { slot_b3: { selectedName: 'Dumbbell Chest Flyes', sets: [{weight:12,reps:12,completed:true},{weight:12,reps:12,completed:true},{weight:12,reps:12,completed:true}] } } } } } }];`);
+  const previous = h.run('findPreviousExerciseSession(1, "mon", "Dumbbell Chest Flyes")');
+  assert.equal(previous.cycle, 2);
+  assert.equal(previous.week, 6);
+  assert.equal(previous.sets[0].reps, 12);
+  assert.match(h.run('previousSessionLabel(findPreviousExerciseSession(1, "mon", "Dumbbell Chest Flyes"))'), /cyclus 2, week 6/);
+  h.run(`appState.weeks[1].mon.slot_b3.targetReps = 10; appState.weeks[1].mon.slot_b3.prescription = { sets: 3, minReps: 10, maxReps: 15 };
+    appState.weeks[1].mon.slot_b3.progressionPlan = { weight: 12, reps: 10, minReps: 10, maxReps: 15 };
+    appState.cyclesHistory[0].snapshot.weeksSnapshot[6].mon.slot_b3.targetReps = 12;`);
+  const progress = h.run('getSlotProgress(1, "mon", "slot_b3")');
+  assert.equal(progress.targetReps, 12);
+  assert.equal(progress.targetWeight, 12);
+  assert.equal(progress.achieved, false);
+});
+
 test('schema lock controls are absent from page and setup wizard', () => {
   assert.doesNotMatch(html, /id="routineSetupBtn"/);
   const h = harness(); prepare(h); h.run('openSetupRoutineModal(true);');
   assert.doesNotMatch(h.elements.get('setupRoutineContent').innerHTML, /Ontgrendelen|Vergrendelen|Schema Vast|Schema Open/);
+});
+
+test('new period proposal names previously performed exercises that would drop and offers the current layout', () => {
+  const h = harness(); prepare(h);
+  h.run(`appState.cyclesHistory = [{ number: 1, snapshot: { weeksSnapshot: { 1: { mon: { slot_b4: { selectedName: 'Rear Delt Flyes', sets: [{ weight: 6, reps: 12, completed: true }] } } } } } }];`);
+  h.run('startNewMesocyclePrompt();');
+  const content = h.elements.get('startCycleModalContent').innerHTML;
+  assert.match(content, /Eerder gedaan, niet in dit voorstel/);
+  assert.match(content, /Barbell Bench Press/);
+  assert.match(content, /Huidige indeling herhalen/);
+  assert.match(content, /Rear Delt Flyes/);
+  assert.match(content, /Herhalen haalt die niet terug/);
+  const kept = proposal('repeat');
+  kept.days[0].slots[0].selectedName = 'Barbell Bench Press';
+  kept.schema.mon.slot_a1.selectedName = 'Barbell Bench Press';
+  h.context.fixture = kept;
+  const repeatNotice = h.run('droppedExerciseNoticeHtml(fixture)');
+  assert.match(repeatNotice, /Huidige indeling: de oefeningen van deze periode blijven/);
+  assert.doesNotMatch(repeatNotice, /niet in dit voorstel/);
+});
+
+test('period dashboard lists finished periods first as a read-only calendar with sets', () => {
+  const h = harness(); prepare(h);
+  h.run(`appState.currentCycle = 3; appState.currentWeek = 1; appState.totalWeeks = 6; appState.cyclesHistory = [{
+    number: 2, totalWeeks: 6, completed_at: '2026-10-12', programDefinition: { name: '1 · Gemengde basis', days: { mon: { title: 'Maandag: Push A' } } },
+    snapshot: { weeksSnapshot: { 1: { mon: { slot_a1: { selectedName: 'Barbell Bench Press', sets: [{ weight: 40, reps: 8, completed: true }, { weight: 40, reps: 8, completed: true }, { weight: 40, reps: 8, completed: true }] } } } } }
+  }]; renderCycleHistoryModal();`);
+  const content = h.elements.get('cycleHistoryModalContent').innerHTML;
+  const archiveAt = content.indexOf('Eerdere periodes');
+  const currentAt = content.indexOf('Trainingskalender');
+  assert.ok(archiveAt >= 0 && currentAt > archiveAt);
+  const archive = content.slice(archiveAt, currentAt);
+  assert.match(archive, /Periode 2 · 1 · Gemengde basis/);
+  assert.match(archive, /Alleen bekijken/);
+  assert.match(archive, /Maandag: Push A/);
+  assert.match(archive, /Barbell Bench Press: 40 kg × 8, 40 kg × 8, 40 kg × 8/);
+  assert.doesNotMatch(archive, /openPeriodDay/);
 });

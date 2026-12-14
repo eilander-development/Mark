@@ -47,22 +47,28 @@ class AdminCatalogTest extends TestCase
         $catalog = app(Catalog::class);
         $catalog->sync();
 
-        $this->assertSame('vthMCtgVtFw', Exercise::query()->where('name', 'Barbell Bench Press')->value('youtube_id'));
-        $this->assertSame('ATHLEAN-X™', Exercise::query()->where('name', 'Barbell Bench Press')->value('channel'));
+        $this->assertSame('BqYsKRzc0wM', Exercise::query()->where('name', 'Barbell Bench Press')->value('youtube_id'));
+        $this->assertSame('Colossus Fitness', Exercise::query()->where('name', 'Barbell Bench Press')->value('channel'));
+        $this->assertFalse($catalog->isVerifiedAthlean('BqYsKRzc0wM'));
         $this->assertTrue($catalog->isVerifiedAthlean('vthMCtgVtFw'));
 
         $floor = Exercise::query()->where('name', 'Dumbbell Floor Press')->firstOrFail();
-        $this->assertSame('uUGDRwge4F8', $floor->youtube_id);
-        $this->assertSame('ScottHermanFitness', $floor->channel);
+        $this->assertSame('Bx4QPVH-J1g', $floor->youtube_id);
+        $this->assertSame('Colossus Fitness', $floor->channel);
         $this->assertFalse($floor->toVideoArray()['isAthlean']);
 
-        $this->assertSame('tpLnfSQJ0gg', Exercise::query()->where('name', 'Dumbbell Pullover')->value('youtube_id'));
-        $this->assertSame('8iPEnn-ltC8', Exercise::query()->where('name', 'Incline Dumbbell Press')->value('youtube_id'));
-        $this->assertSame('DbFgADa2PL8', Exercise::query()->where('name', 'Incline Barbell Press')->value('youtube_id'));
-        $this->assertSame('IODxDxX7oi4', Exercise::query()->where('name', 'Opdrukken (Klassieke Push-ups)')->value('youtube_id'));
+        $this->assertSame('Q8l6ykgnmPM', Exercise::query()->where('name', 'Dumbbell Pullover')->value('youtube_id'));
+        $this->assertSame('awEEyL5zGvU', Exercise::query()->where('name', 'Incline Dumbbell Press')->value('youtube_id'));
+        $this->assertSame('TT0ZIuESaL0', Exercise::query()->where('name', 'Incline Barbell Press')->value('youtube_id'));
+        $this->assertSame('tH1C1J-0n3w', Exercise::query()->where('name', 'Opdrukken (Klassieke Push-ups)')->value('youtube_id'));
         $this->assertSame('vi1-BOcj3cQ', Exercise::query()->where('name', 'Dips')->value('youtube_id'));
         $this->assertSame('jdFzYGmvDyg', Exercise::query()->where('name', 'Bench Dips')->value('youtube_id'));
-        $this->assertSame('ris9tKqMwgU', Exercise::query()->where('name', 'Arnold Press')->value('youtube_id'));
+        $arnold = Exercise::query()->where('name', 'Arnold Press')->firstOrFail();
+        $this->assertSame('I7LEwtBfQpc', $arnold->youtube_id);
+        $this->assertSame('Colossus Fitness', $arnold->channel);
+        $this->assertFalse($arnold->toVideoArray()['isAthlean']);
+        $this->assertSame('U5uW6jaOiLg', Exercise::query()->where('name', 'Dumbbell Chest Flyes')->value('youtube_id'));
+        $this->assertSame('6rr5p1jCZC4', Exercise::query()->where('name', 'Incline Dumbbell Flyes')->value('youtube_id'));
 
         $retired = require database_path('data/retired-video-ids.php');
         $assigned = Exercise::query()->pluck('youtube_id');
@@ -79,10 +85,12 @@ class AdminCatalogTest extends TestCase
         $this->assertGreaterThan(40, Exercise::query()->count());
 
         $payload = $this->getJson('/api/marker-state')->assertOk()->json('appState.exerciseVideos');
-        $this->assertTrue($payload['Barbell Bench Press']['isAthlean']);
+        $this->assertFalse($payload['Barbell Bench Press']['isAthlean']);
+        $this->assertSame('Colossus Fitness', $payload['Barbell Bench Press']['channel']);
+        $this->assertSame('U5uW6jaOiLg', $payload['Dumbbell Chest Flyes']['videoId']);
         $this->assertFalse($payload['Dumbbell Floor Press']['isAthlean']);
         $this->assertFalse($payload['Dumbbell Pullover']['isAthlean']);
-        $this->assertTrue($payload['Arnold Press']['isAthlean']);
+        $this->assertFalse($payload['Arnold Press']['isAthlean']);
 
         $this->get('/beheer/oefeningen')
             ->assertOk()
@@ -149,10 +157,31 @@ class AdminCatalogTest extends TestCase
         (new Catalog)->sync();
 
         $floor->refresh();
-        $this->assertSame('uUGDRwge4F8', $floor->youtube_id);
-        $this->assertSame('ScottHermanFitness', $floor->channel);
+        $this->assertSame('Bx4QPVH-J1g', $floor->youtube_id);
+        $this->assertSame('Colossus Fitness', $floor->channel);
         $this->assertFalse($floor->toVideoArray()['isAthlean']);
         $this->assertNotEmpty($floor->cues);
+
+        $bench = Exercise::query()->where('name', 'Barbell Bench Press')->firstOrFail();
+        $bench->update([
+            'youtube_id' => 'vthMCtgVtFw',
+            'title' => 'The Official Bench Press Check List (AVOID MISTAKES!)',
+            'channel' => 'ATHLEAN-X™',
+        ]);
+
+        (new Catalog)->sync();
+
+        $bench->refresh();
+        $this->assertSame('BqYsKRzc0wM', $bench->youtube_id);
+        $this->assertSame('Colossus Fitness', $bench->channel);
+
+        $bench->update(['cues' => ['Oude cue']]);
+
+        (new Catalog)->sync();
+
+        $bench->refresh();
+        $this->assertSame('1. Zet je grip. Vuisten recht boven je ellebogen.', $bench->cues[0]);
+        $this->assertStringStartsWith('Fout:', $bench->cues[3]);
     }
 
     public function test_preferences_can_be_updated(): void

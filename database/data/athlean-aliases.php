@@ -27,7 +27,7 @@ return [
     'Seal Row (Op Hoog Bankje)' => 'Chest-Supported Dumbbell Row',
     'Renegade Rows (Dumbbell)' => 'Dumbbell One-Arm Row',
     'Kroc Rows (Heavy Reps)' => 'Dumbbell One-Arm Row',
-    'Incline Dumbbell Row' => 'Dumbbell One-Arm Row',
+    'Incline Dumbbell Row' => 'Chest-Supported Dumbbell Row',
     'Barbell Pullover (Liggend op Bankje)' => 'Dumbbell Pullover',
     'Behind-The-Back Barbell Shrugs' => 'Barbell Shrugs',
     'Incline Bench Dumbbell Shrugs' => 'Dumbbell Shrugs',

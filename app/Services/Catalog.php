@@ -394,9 +394,30 @@ class Catalog
             return true;
         }
 
+        if ($libraryId !== '' && $libraryId === $currentId && $this->cuesDiffer($exercise, $video)) {
+            return true;
+        }
+
         return $libraryId !== ''
             && $libraryId !== $currentId
             && $this->isReplaceableLibraryId($currentId);
+    }
+
+    /**
+     * @param  array<string, mixed>  $video
+     */
+    private function cuesDiffer(Exercise $exercise, array $video): bool
+    {
+        $libraryCues = array_values(array_map(
+            static fn (mixed $cue): string => is_string($cue) ? $cue : '',
+            $video['cues'] ?? [],
+        ));
+        $currentCues = array_values(array_map(
+            static fn (mixed $cue): string => is_string($cue) ? $cue : '',
+            $exercise->cues ?? [],
+        ));
+
+        return $libraryCues !== $currentCues;
     }
 
     private function isReplaceableLibraryId(string $youtubeId): bool

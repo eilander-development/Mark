@@ -8,6 +8,7 @@ use App\Services\CycleFactory;
 use App\Services\ExerciseHistory;
 use App\Services\Periodization;
 use App\Services\ProgramLibrary;
+use App\Services\StateAssembler;
 use App\Services\TrainingBackup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -374,6 +375,58 @@ class PushPullProgramTest extends TestCase
         $friday = collect($state['weeks'][1]['fri']['slots'])->firstWhere('slotKey', 'slot_b4');
         $this->assertNull($friday['advice']['advisedWeight']);
         $this->assertSame(8, $friday['advice']['minReps']);
+    }
+
+    public function test_new_period_starts_from_the_last_logged_reps_not_the_range_floor(): void
+    {
+        $cycle = $this->start();
+        $slot = $cycle->sessions()->where('week', 1)->where('day', 'mon')->first()
+            ->slots()->where('selected_name', 'Dumbbell Chest Flyes')->with('sets')->first();
+        $slot->update(['target_reps' => 12]);
+        foreach ($slot->sets as $set) {
+            $set->update(['weight' => '12', 'reps' => '12', 'completed' => true, 'exertion' => 'good']);
+        }
+        app(CycleFactory::class)->preferences()->update(['current_week' => $cycle->total_weeks]);
+
+        $this->getJson('/api/cycles/next-advice?templateKey=repeat')->assertOk()
+            ->assertJsonPath('schema.mon.slot_b3.selectedName', 'Dumbbell Chest Flyes')
+            ->assertJsonPath('schema.mon.slot_b3.weight', 12)
+            ->assertJsonPath('schema.mon.slot_b3.targetReps', 12)
+            ->assertJsonPath('schema.mon.slot_b3.weightSource', 'eigen_historie');
+    }
+
+    public function test_week_advice_keeps_the_last_registration_when_the_new_period_started_lower(): void
+    {
+        $first = $this->start();
+        $previous = $first->sessions()->where('week', 1)->where('day', 'mon')->first()
+            ->slots()->where('selected_name', 'Dumbbell Chest Flyes')->with('sets')->first();
+        $previous->update(['target_reps' => 12]);
+        foreach ($previous->sets as $set) {
+            $set->update(['weight' => '12', 'reps' => '12', 'completed' => true, 'exertion' => 'good']);
+        }
+        app(CycleFactory::class)->preferences()->update(['current_week' => $first->total_weeks]);
+        $this->postJson('/api/cycles', [
+            'close_current_period' => true,
+            'cycleId' => $first->id,
+            'templateKey' => 'repeat',
+            'training_goal' => 'hypertrophy',
+        ])->assertOk();
+        $current = Cycle::query()->where('is_current', true)->firstOrFail();
+        foreach ($current->sessions()->where('week', 1)->with('slots.sets')->get() as $session) {
+            foreach ($session->slots->where('selected_name', 'Dumbbell Chest Flyes') as $slot) {
+                $slot->update(['target_reps' => 10, 'progression_plan' => ['weight' => 12, 'reps' => 10, 'minReps' => 10, 'maxReps' => 15]]);
+                foreach ($slot->sets as $set) {
+                    $set->update(['weight' => '12', 'reps' => '10', 'completed' => true, 'exertion' => 'good']);
+                }
+            }
+        }
+
+        $flyes = collect(app(StateAssembler::class)->weekReport(1)['exercises'])
+            ->firstWhere('name', 'Dumbbell Chest Flyes');
+
+        $this->assertSame(12, $flyes['next']['reps']);
+        $this->assertSame(12.0, $flyes['next']['weight']);
+        $this->assertSame('Herhalen', $flyes['next']['status']);
     }
 
     public function test_repeating_a_period_recalculates_old_manually_chosen_start_weight(): void
