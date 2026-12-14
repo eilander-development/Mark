@@ -100,10 +100,15 @@
       width: 100%;
       max-width: calc(100vw - 2rem);
       min-width: 0;
+      min-height: 0;
       overflow-y: auto;
       overscroll-behavior: contain;
       max-height: calc(100dvh - 2rem);
       overflow-wrap: anywhere;
+    }
+    div.fixed.inset-0.flex.items-center {
+      overflow-y: auto;
+      align-items: safe center;
     }
     .app-modal-panel.app-modal-flex { overflow: hidden; }
     .app-modal-flex > :first-child { flex-shrink: 0; }
@@ -458,7 +463,7 @@
       </div>
 
       <!-- Scrollable Content -->
-      <div class="exercise-guide-layout overflow-y-auto pr-1 flex-1 min-h-0 no-scrollbar">
+      <div class="exercise-guide-layout overflow-y-auto pr-1 flex-1 min-h-0">
 
         <!-- ANATOMISCHE SPIEREN AFBEELDING / DIAGRAM -->
         <div class="guide-anatomy bg-slate-950/95 p-3.5 rounded-2xl border border-slate-800/90 shadow-inner space-y-2">
@@ -789,12 +794,12 @@
       <!-- Dynamische Inhoud (Gesplitst in Workout links + Video rechts op tablets/breedbeeld) -->
       <div id="lwMainLayout" class="flex-1 overflow-hidden flex flex-col md:flex-row min-h-0">
         <!-- Linker Kolom: Set weergave / Rusttimer / Alarm weergave / Samenvatting -->
-        <div id="lwContentArea" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 no-scrollbar min-w-0">
+        <div id="lwContentArea" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 min-w-0">
           <!-- Wordt dynamisch gerenderd door renderLiveWorkoutView() -->
         </div>
 
         <!-- Rechter Kolom: Athlean-X Video & Form Companion -->
-        <div id="lwVideoArea" class="hidden flex-col md:w-[420px] lg:w-[480px] xl:w-[520px] border-t md:border-t-0 md:border-l border-slate-800/80 bg-slate-950/70 p-4 sm:p-5 overflow-y-auto no-scrollbar flex-shrink-0">
+        <div id="lwVideoArea" class="hidden flex-col md:w-[420px] lg:w-[480px] xl:w-[520px] border-t md:border-t-0 md:border-l border-slate-800/80 bg-slate-950/70 p-4 sm:p-5 overflow-y-auto flex-shrink-0">
           <!-- Wordt dynamisch gerenderd door renderLiveVideoCompanion() -->
         </div>
       </div>
@@ -882,7 +887,7 @@
 
   <!-- TRAININGS HISTORIE & MESOCYCLES DASHBOARD MODAL -->
   <div id="cycleHistoryModal" class="hidden fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md" style="z-index: 75;" onclick="if(event.target === this) closeCycleHistoryModal()">
-    <div class="app-modal-panel bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-2xl p-5 sm:p-6 shadow-2xl space-y-4 text-slate-200 max-h-[92vh] overflow-y-auto no-scrollbar" onclick="event.stopPropagation()">
+    <div class="app-modal-panel bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-2xl p-5 sm:p-6 shadow-2xl space-y-4 text-slate-200 max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-xl flex-shrink-0">
@@ -906,7 +911,7 @@
 
   <!-- SCHEMA INRICHTEN & VASTZETTEN MODAL (THUISGYM SPECIFIEK) -->
   <div id="setupRoutineModal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md" style="z-index: 80;" onclick="if(event.target === this) closeSetupRoutineModal()">
-    <div class="app-modal-panel app-modal-flex bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl space-y-4 text-slate-200 max-h-[94vh] overflow-hidden no-scrollbar flex flex-col" onclick="event.stopPropagation()">
+    <div class="app-modal-panel app-modal-flex bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl space-y-4 text-slate-200 max-h-[94vh] overflow-hidden flex flex-col" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-xl flex-shrink-0">
@@ -924,7 +929,7 @@
         <button onclick="closeSetupRoutineModal()" class="text-slate-400 hover:text-white text-lg p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer">✕</button>
       </div>
 
-      <div id="setupRoutineContent" class="min-h-0 flex-1 overflow-y-auto no-scrollbar">
+      <div id="setupRoutineContent" class="min-h-0 flex-1 overflow-y-auto">
         <!-- Dynamisch gevuld via renderSetupRoutineModal() -->
       </div>
       <div id="setupRoutineActions" class="modal-actions-grid shrink-0 border-t border-slate-800 pt-3"></div>
@@ -933,7 +938,7 @@
 
   <!-- KRACHT & DOELEN BENCHMARK MODAL (LEEFTIJD & LICHAAMSGEWICHT) -->
   <div id="strengthBenchmarkModal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md" style="z-index: 80;" onclick="if(event.target === this) closeBenchmarkModal()">
-    <div class="app-modal-panel bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl space-y-4 text-slate-200 max-h-[94vh] overflow-y-auto no-scrollbar" onclick="event.stopPropagation()">
+    <div class="app-modal-panel bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl space-y-4 text-slate-200 max-h-[94vh] overflow-y-auto" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-xl flex-shrink-0">
@@ -975,7 +980,7 @@
         <button onclick="closeStartCycleModal()" class="text-slate-400 hover:text-white text-lg p-1.5 rounded-lg hover:bg-slate-800">✕</button>
       </div>
 
-      <div id="startCycleModalContent" class="min-h-0 flex-1 overflow-y-auto space-y-4 no-scrollbar">
+      <div id="startCycleModalContent" class="min-h-0 flex-1 overflow-y-auto space-y-4">
         <!-- Dynamisch gevuld via startNewMesocyclePrompt() -->
       </div>
       <div id="startCycleModalActions" class="shrink-0 space-y-2 border-t border-slate-800 pt-3"></div>
@@ -984,7 +989,7 @@
 
   <!-- PWA INSTALLATIE & FULLSCREEN GIDS MODAL -->
   <div id="pwaGuideModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md" style="z-index: 90;" onclick="if(event.target === this) closePwaGuideModal()">
-    <div class="app-modal-panel bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-lg p-5 sm:p-6 shadow-2xl space-y-4 text-slate-200 max-h-[92vh] overflow-y-auto no-scrollbar" onclick="event.stopPropagation()">
+    <div class="app-modal-panel bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-lg p-5 sm:p-6 shadow-2xl space-y-4 text-slate-200 max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-xl flex-shrink-0">
